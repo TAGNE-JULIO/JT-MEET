@@ -426,10 +426,57 @@
       transform: translateZ(0);
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
+      image-rendering: optimizeQuality;
+    }
+    #video-grid {
+      transition: grid-template-columns 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+                  grid-template-rows 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
     #video-grid > div {
       contain: layout style paint;
-      will-change: transform;
+      will-change: transform, opacity;
+      transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+                  height 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+                  opacity 0.25s ease;
+    }
+
+    /* Smooth drawer slide-in animations */
+    #chat-drawer, #participants-drawer {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+                  opacity 0.22s ease;
+    }
+    #chat-drawer.drawer-open, #participants-drawer.drawer-open {
+      transform: translateX(0) !important;
+      opacity: 1 !important;
+    }
+    #chat-drawer.drawer-closed, #participants-drawer.drawer-closed {
+      transform: translateX(100%) !important;
+      opacity: 0 !important;
+    }
+
+    /* Smooth button press feedback */
+    footer button, .btn-control {
+      transition: background-color 0.15s ease,
+                  transform 0.1s ease,
+                  box-shadow 0.15s ease !important;
+    }
+    footer button:active {
+      transform: scale(0.93) !important;
+    }
+
+    /* Toast animation enhancement */
+    #toast {
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                  opacity 0.3s ease !important;
+    }
+
+    /* Peer video fade-in */
+    @keyframes peerVideoIn {
+      from { opacity: 0; transform: scale(0.95) translateZ(0); }
+      to { opacity: 1; transform: scale(1) translateZ(0); }
+    }
+    .peer-card-enter {
+      animation: peerVideoIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
   </style>
 </head>
@@ -2052,7 +2099,27 @@
 
     function initSocket() {
       if (typeof io !== 'undefined') {
-        socket = io();
+        socket = io({
+          reconnection: true,
+          reconnectionAttempts: Infinity,
+          reconnectionDelay: 1000,
+          reconnectionDelayMax: 5000,
+          timeout: 20000
+        });
+
+        // Auto-rejoin room after socket reconnect
+        socket.on('reconnect', () => {
+          console.log('[Socket] Reconnected — rejoining room if needed');
+          if (currentRoomCode) {
+            const displayName = currentUser ? currentUser.name : (localStorage.getItem('jt_guest_name') || 'Participant');
+            socket.emit('join-room', {
+              roomId: currentRoomCode,
+              userName: displayName,
+              userId: currentUser ? currentUser.id : null,
+              token: authToken
+            });
+          }
+        });
 
         socket.on('user-connected', ({ user, totalCount }) => {
           playAcousticChime('join');
@@ -2612,6 +2679,16 @@
           audioMeterAnimId = requestAnimationFrame(checkAudio);
         };
         checkAudio();
+
+        // Auto-resume AudioContext if suspended (browser security policy)
+        const resumeAudio = () => {
+          if (audioContext && audioContext.state === 'suspended') {
+            audioContext.resume().catch(() => {});
+          }
+        };
+        document.addEventListener('click', resumeAudio, { once: false, passive: true });
+        document.addEventListener('touchstart', resumeAudio, { once: false, passive: true });
+        document.addEventListener('keydown', resumeAudio, { once: false, passive: true });
       } catch (e) {
         console.warn('Audio DSP setup error:', e.message);
       }
@@ -2774,10 +2851,27 @@
           { urls: 'stun:stun1.l.google.com:19302' },
           { urls: 'stun:stun2.l.google.com:19302' },
           { urls: 'stun:stun3.l.google.com:19302' },
-          { urls: 'stun:stun4.l.google.com:19302' }
+          { urls: 'stun:stun4.l.google.com:19302' },
+          // Public TURN servers for symmetric NAT traversal (enterprise networks)
+          {
+            urls: 'turn:openrelay.metered.ca:80',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          },
+          {
+            urls: 'turn:openrelay.metered.ca:443',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          },
+          {
+            urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          }
         ],
         bundlePolicy: 'max-bundle',
-        rtcpMuxPolicy: 'require'
+        rtcpMuxPolicy: 'require',
+        iceCandidatePoolSize: 10
       });
 
       if (localStream) {
@@ -2801,6 +2895,51 @@
         if (candidate && socket) {
           socket.emit('ice-candidate', { targetSocketId: remoteSocketId, candidate });
         }
+      };
+
+      // Auto ICE restart on connection degradation (Google Meet style)
+      let iceRestartTimer = null;
+      pc.oniceconnectionstatechange = () => {
+        const state = pc.iceConnectionState;
+        console.log(`[ICE] ${userName} → ${state}`);
+        const card = document.getElementById(`peer-card-${remoteSocketId}`);
+        if (card) {
+          card.style.opacity = (state === 'disconnected' || state === 'failed') ? '0.5' : '1';
+        }
+        if (state === 'disconnected') {
+          iceRestartTimer = setTimeout(async () => {
+            if (pc.iceConnectionState === 'disconnected' && pc.signalingState !== 'closed') {
+              console.log(`[ICE] Attempting restart for ${userName}`);
+              try {
+                const offer = await pc.createOffer({ iceRestart: true });
+                const cleanSdp = optimizeSdpForConferencing(offer.sdp);
+                await pc.setLocalDescription({ type: offer.type, sdp: cleanSdp });
+                if (socket) socket.emit('signal-offer', {
+                  targetSocketId: remoteSocketId,
+                  offer: { type: offer.type, sdp: cleanSdp },
+                  callerData: { userId: currentUser?.id || socket.id, userName: currentUser?.name || 'Participant' }
+                });
+              } catch(e) { console.warn('ICE restart failed:', e.message); }
+            }
+          }, 3500);
+        } else if (state === 'failed') {
+          clearTimeout(iceRestartTimer);
+          // Full reconnect
+          setTimeout(() => {
+            if (activePeers.has(remoteSocketId)) {
+              removePeer(remoteSocketId);
+              const newPc = createPeerConnection(remoteSocketId, userName, true);
+              activePeers.set(remoteSocketId, newPc);
+            }
+          }, 1500);
+        } else if (state === 'connected' || state === 'completed') {
+          clearTimeout(iceRestartTimer);
+          if (card) card.style.opacity = '1';
+        }
+      };
+
+      pc.onconnectionstatechange = () => {
+        console.log(`[PeerConnection] ${userName} → ${pc.connectionState}`);
       };
 
       pc.ontrack = ({ streams: [stream] }) => {
@@ -2882,7 +3021,7 @@
       if (!card) {
         card = document.createElement('div');
         card.id = `peer-card-${socketId}`;
-        card.className = "relative bg-[#3c4043] rounded-xl sm:rounded-2xl overflow-hidden border border-white/[0.08] shadow-lg flex items-center justify-center w-full h-full min-h-0 min-w-0 transition-all duration-300 group";
+        card.className = "peer-card-enter relative bg-[#3c4043] rounded-xl sm:rounded-2xl overflow-hidden border border-white/[0.08] shadow-lg flex items-center justify-center w-full h-full min-h-0 min-w-0 group";
         card.innerHTML = `
           <video id="peer-vid-${socketId}" autoplay playsinline class="w-full h-full object-cover"></video>
           <div id="peer-avatar-${socketId}" class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-[#1a73e8] text-white text-3xl sm:text-4xl font-medium flex items-center justify-center shadow-md">
@@ -2943,6 +3082,7 @@
     }
 
     function updateVideoGridLayout() {
+      requestAnimationFrame(() => {
       const grid = document.getElementById('video-grid');
       if (!grid) return;
       const count = 1 + activePeers.size;
@@ -2999,6 +3139,7 @@
       } else {
         grid.classList.add("grid-cols-2", "sm:grid-cols-3", "lg:grid-cols-4");
       }
+      }); // end requestAnimationFrame
     }
 
     // ==========================================
@@ -3070,18 +3211,30 @@
       const drawer = document.getElementById('participants-drawer');
       const chatDrawer = document.getElementById('chat-drawer');
       if (chatDrawer && !chatDrawer.classList.contains('hidden')) {
-        chatDrawer.classList.add('hidden');
-        chatDrawer.classList.remove('flex');
+        chatDrawer.classList.add('drawer-closed');
+        chatDrawer.classList.remove('drawer-open');
+        setTimeout(() => {
+          chatDrawer.classList.add('hidden');
+          chatDrawer.classList.remove('flex', 'drawer-closed');
+        }, 280);
       }
       const isHidden = drawer.classList.contains('hidden');
       if (isHidden) {
         drawer.classList.remove('hidden');
-        drawer.classList.add('flex');
+        drawer.classList.add('flex', 'drawer-closed');
+        requestAnimationFrame(() => {
+          drawer.classList.add('drawer-open');
+          drawer.classList.remove('drawer-closed');
+        });
         switchDrawerTab('part');
         renderParticipantsList();
       } else {
-        drawer.classList.add('hidden');
-        drawer.classList.remove('flex');
+        drawer.classList.add('drawer-closed');
+        drawer.classList.remove('drawer-open');
+        setTimeout(() => {
+          drawer.classList.add('hidden');
+          drawer.classList.remove('flex', 'drawer-closed');
+        }, 280);
       }
       setTimeout(updateVideoGridLayout, 100);
     }
@@ -3920,14 +4073,24 @@
     function toggleChat() {
       const drawer = document.getElementById('chat-drawer');
       const partDrawer = document.getElementById('participants-drawer');
+      // Close participants drawer with animation first
       if (partDrawer && !partDrawer.classList.contains('hidden')) {
-        partDrawer.classList.add('hidden');
-        partDrawer.classList.remove('flex');
+        partDrawer.classList.add('drawer-closed');
+        partDrawer.classList.remove('drawer-open');
+        setTimeout(() => {
+          partDrawer.classList.add('hidden');
+          partDrawer.classList.remove('flex', 'drawer-closed');
+        }, 280);
       }
       const isHidden = drawer.classList.contains('hidden');
       if (isHidden) {
         drawer.classList.remove('hidden');
-        drawer.classList.add('flex');
+        drawer.classList.add('flex', 'drawer-closed');
+        // Trigger animation next frame
+        requestAnimationFrame(() => {
+          drawer.classList.add('drawer-open');
+          drawer.classList.remove('drawer-closed');
+        });
         const dot = document.getElementById('chat-unread-dot');
         if (dot) dot.classList.add('hidden');
         const codeSuffix = currentRoomCode ? ` (${currentRoomCode})` : '';
@@ -3937,8 +4100,12 @@
           if (input) input.focus();
         }, 100);
       } else {
-        drawer.classList.add('hidden');
-        drawer.classList.remove('flex');
+        drawer.classList.add('drawer-closed');
+        drawer.classList.remove('drawer-open');
+        setTimeout(() => {
+          drawer.classList.add('hidden');
+          drawer.classList.remove('flex', 'drawer-closed');
+        }, 280);
       }
       setTimeout(updateVideoGridLayout, 100);
     }
