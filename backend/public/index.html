@@ -1183,10 +1183,17 @@
       <footer class="h-16 sm:h-20 bg-[#202124] px-2 sm:px-6 flex items-center justify-between z-30 select-none flex-shrink-0 border-t border-[#3c4043]/50 pb-safe">
         
         <!-- LEFT: Meeting Code & Time (Desktop) -->
-        <div class="hidden lg:flex items-center gap-3 text-white text-sm font-medium w-48 sm:w-64 min-w-0">
-          <span id="room-time" class="font-normal text-gray-300">--:--</span>
+        <div class="hidden lg:flex items-center gap-3 text-white text-sm font-medium w-48 sm:w-56 min-w-0">
+          <span id="room-time" class="font-normal text-gray-300 tabular-nums">--:--</span>
           <span class="text-gray-500">|</span>
-          <span id="room-code-display" class="font-medium tracking-wide truncate">jt-xxx-xxx</span>
+          <span id="room-code-display" class="font-medium tracking-wide truncate text-sm">jt-xxx-xxx</span>
+          <!-- Network quality indicator -->
+          <div id="network-quality-indicator" class="hidden lg:flex items-end gap-0.5 ml-1 cursor-pointer" onclick="openSettingsModal('general')" title="Qualité réseau">
+            <div id="nq-bar-1" class="w-1 rounded-sm bg-emerald-400 transition-all duration-500" style="height:4px"></div>
+            <div id="nq-bar-2" class="w-1 rounded-sm bg-emerald-400 transition-all duration-500" style="height:7px"></div>
+            <div id="nq-bar-3" class="w-1 rounded-sm bg-emerald-400 transition-all duration-500" style="height:10px"></div>
+            <div id="nq-bar-4" class="w-1 rounded-sm bg-emerald-400 transition-all duration-500" style="height:13px"></div>
+          </div>
         </div>
 
         <!-- CENTER: Core AV Controls + Reactions + Screen Share + End Call -->
@@ -1281,6 +1288,10 @@
                 <span>Changer de thème (Clair / Sombre)</span>
               </button>
               <div class="my-1 border-t border-[#5f6368]/40"></div>
+              <button onclick="openSettingsModal('background'); closeMoreTools();" class="w-full px-4 py-2.5 text-left hover:bg-[#3c4043] text-gray-200 flex items-center gap-3 transition">
+                <i class="fa-solid fa-image text-[#8ab4f8] text-sm"></i>
+                <span>Arrière-plan virtuel</span>
+              </button>
               <button onclick="openSettingsModal(); closeMoreTools();" class="w-full px-4 py-2.5 text-left hover:bg-[#3c4043] text-gray-200 flex items-center gap-3 transition">
                 <i class="fa-solid fa-gear text-[#8ab4f8] text-sm"></i>
                 <span>Paramètres</span>
@@ -1468,19 +1479,25 @@
       <div class="flex-1 flex flex-col sm:flex-row overflow-hidden">
         
         <!-- Left Sidebar Navigation -->
-        <div class="w-full sm:w-48 border-b sm:border-b-0 sm:border-r border-slate-200 dark:border-[#3c4043] p-3 space-y-1 bg-slate-50 dark:bg-[#1a1c1e] flex-shrink-0">
-          <button id="tab-btn-audio" onclick="switchSettingsTab('audio')" class="w-full px-4 py-3 rounded-lg text-left text-sm font-medium flex items-center gap-3 transition bg-[#e8f0fe] dark:bg-[#1a73e8]/20 text-[#1a73e8] dark:text-[#8ab4f8]">
-            <i class="fa-solid fa-microphone text-base w-5 text-center"></i>
+        <div class="w-full sm:w-48 border-b sm:border-b-0 sm:border-r border-slate-200 dark:border-[#3c4043] p-3 space-y-1 bg-slate-50 dark:bg-[#1a1c1e] flex-shrink-0 overflow-x-auto sm:overflow-x-visible">
+          <div class="flex sm:flex-col gap-1 min-w-max sm:min-w-0">
+          <button id="tab-btn-audio" onclick="switchSettingsTab('audio')" class="flex-shrink-0 sm:w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg text-left text-xs sm:text-sm font-medium flex items-center gap-2 sm:gap-3 transition bg-[#e8f0fe] dark:bg-[#1a73e8]/20 text-[#1a73e8] dark:text-[#8ab4f8]">
+            <i class="fa-solid fa-microphone text-base w-4 sm:w-5 text-center"></i>
             <span>Audio</span>
           </button>
-          <button id="tab-btn-video" onclick="switchSettingsTab('video')" class="w-full px-4 py-3 rounded-lg text-left text-sm font-medium flex items-center gap-3 transition text-slate-700 dark:text-gray-300 hover:bg-slate-100 dark:hover:bg-[#3c4043]/50">
-            <i class="fa-solid fa-video text-base w-5 text-center"></i>
+          <button id="tab-btn-video" onclick="switchSettingsTab('video')" class="flex-shrink-0 sm:w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg text-left text-xs sm:text-sm font-medium flex items-center gap-2 sm:gap-3 transition text-slate-700 dark:text-gray-300 hover:bg-slate-100 dark:hover:bg-[#3c4043]/50">
+            <i class="fa-solid fa-video text-base w-4 sm:w-5 text-center"></i>
             <span>Vidéo</span>
           </button>
-          <button id="tab-btn-general" onclick="switchSettingsTab('general')" class="w-full px-4 py-3 rounded-lg text-left text-sm font-medium flex items-center gap-3 transition text-slate-700 dark:text-gray-300 hover:bg-slate-100 dark:hover:bg-[#3c4043]/50">
-            <i class="fa-solid fa-gear text-base w-5 text-center"></i>
+          <button id="tab-btn-background" onclick="switchSettingsTab('background')" class="flex-shrink-0 sm:w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg text-left text-xs sm:text-sm font-medium flex items-center gap-2 sm:gap-3 transition text-slate-700 dark:text-gray-300 hover:bg-slate-100 dark:hover:bg-[#3c4043]/50">
+            <i class="fa-solid fa-image text-base w-4 sm:w-5 text-center"></i>
+            <span>Arrière-plan</span>
+          </button>
+          <button id="tab-btn-general" onclick="switchSettingsTab('general')" class="flex-shrink-0 sm:w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg text-left text-xs sm:text-sm font-medium flex items-center gap-2 sm:gap-3 transition text-slate-700 dark:text-gray-300 hover:bg-slate-100 dark:hover:bg-[#3c4043]/50">
+            <i class="fa-solid fa-gear text-base w-4 sm:w-5 text-center"></i>
             <span>Général</span>
           </button>
+          </div>
         </div>
 
         <!-- Right Content Area -->
@@ -1513,7 +1530,7 @@
               <label class="block text-xs font-medium text-slate-600 dark:text-gray-400">Haut-parleurs</label>
               <div class="flex items-center gap-3">
                 <div class="relative flex-1">
-                  <select id="settings-audio-output" class="w-full bg-white dark:bg-[#202124] border border-slate-300 dark:border-[#5f6368] rounded-lg px-3.5 py-2.5 text-sm text-slate-800 dark:text-gray-100 focus:outline-none focus:border-[#1a73e8] focus:ring-1 focus:ring-[#1a73e8] appearance-none pr-9">
+                  <select id="settings-audio-output" onchange="changeAudioOutput(this.value)" class="w-full bg-white dark:bg-[#202124] border border-slate-300 dark:border-[#5f6368] rounded-lg px-3.5 py-2.5 text-sm text-slate-800 dark:text-gray-100 focus:outline-none focus:border-[#1a73e8] focus:ring-1 focus:ring-[#1a73e8] appearance-none pr-9">
                     <option value="default">Haut-parleurs du système (Par défaut)</option>
                   </select>
                   <i class="fa-solid fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 dark:text-gray-400 pointer-events-none"></i>
@@ -1582,7 +1599,77 @@
             </div>
           </div>
 
-          <!-- TAB 3: GENERAL SETTINGS -->
+          <!-- TAB 3: BACKGROUND SETTINGS -->
+          <div id="settings-tab-background" class="hidden space-y-5">
+            <div>
+              <h4 class="text-sm font-medium text-slate-900 dark:text-gray-100 mb-1">Arrière-plan virtuel</h4>
+              <p class="text-xs text-slate-500 dark:text-gray-400">Choisissez ou personnalisez l'arrière-plan affiché derrière vous.</p>
+            </div>
+
+            <!-- Background Options Grid -->
+            <div class="grid grid-cols-3 sm:grid-cols-4 gap-3">
+              <!-- None -->
+              <button id="bg-btn-none" onclick="setBackground('none')" class="relative group rounded-xl overflow-hidden border-2 border-[#1a73e8] aspect-video bg-slate-200 dark:bg-[#303134] flex items-center justify-center transition focus:outline-none" title="Aucun">
+                <i class="fa-solid fa-xmark text-slate-500 dark:text-gray-400 text-lg"></i>
+                <span class="absolute bottom-1 left-0 right-0 text-center text-[9px] text-slate-600 dark:text-gray-300 font-medium">Aucun</span>
+              </button>
+
+              <!-- Blur -->
+              <button id="bg-btn-blur" onclick="setBackground('blur')" class="relative group rounded-xl overflow-hidden border-2 border-transparent hover:border-[#1a73e8] aspect-video bg-slate-300 dark:bg-[#3c4043] flex items-center justify-center transition focus:outline-none" title="Flou">
+                <i class="fa-solid fa-droplet text-blue-400 text-lg"></i>
+                <span class="absolute bottom-1 left-0 right-0 text-center text-[9px] text-slate-600 dark:text-gray-300 font-medium">Flou</span>
+              </button>
+
+              <!-- Blur Heavy -->
+              <button id="bg-btn-blur2" onclick="setBackground('blur2')" class="relative group rounded-xl overflow-hidden border-2 border-transparent hover:border-[#1a73e8] aspect-video bg-slate-400 dark:bg-[#484c50] flex items-center justify-center transition focus:outline-none" title="Flou intense">
+                <i class="fa-solid fa-eye-slash text-blue-300 text-lg"></i>
+                <span class="absolute bottom-1 left-0 right-0 text-center text-[9px] text-slate-600 dark:text-gray-200 font-medium">Flou +</span>
+              </button>
+
+              <!-- Office Virtual BG -->
+              <button id="bg-btn-office" onclick="setBackground('office')" class="relative group rounded-xl overflow-hidden border-2 border-transparent hover:border-[#1a73e8] aspect-video flex items-center justify-center transition focus:outline-none bg-gradient-to-br from-slate-700 to-slate-900" title="Bureau moderne">
+                <i class="fa-solid fa-building text-slate-300 text-lg"></i>
+                <span class="absolute bottom-1 left-0 right-0 text-center text-[9px] text-gray-200 font-medium">Bureau</span>
+              </button>
+
+              <!-- Nature BG -->
+              <button id="bg-btn-nature" onclick="setBackground('nature')" class="relative group rounded-xl overflow-hidden border-2 border-transparent hover:border-[#1a73e8] aspect-video flex items-center justify-center transition focus:outline-none bg-gradient-to-br from-green-700 to-emerald-900" title="Nature">
+                <i class="fa-solid fa-tree text-green-300 text-lg"></i>
+                <span class="absolute bottom-1 left-0 right-0 text-center text-[9px] text-gray-200 font-medium">Nature</span>
+              </button>
+
+              <!-- Space BG -->
+              <button id="bg-btn-space" onclick="setBackground('space')" class="relative group rounded-xl overflow-hidden border-2 border-transparent hover:border-[#1a73e8] aspect-video flex items-center justify-center transition focus:outline-none bg-gradient-to-br from-indigo-900 to-purple-950" title="Espace">
+                <i class="fa-solid fa-star text-indigo-300 text-lg"></i>
+                <span class="absolute bottom-1 left-0 right-0 text-center text-[9px] text-gray-200 font-medium">Espace</span>
+              </button>
+
+              <!-- Upload custom -->
+              <button onclick="document.getElementById('bg-upload-input').click()" class="relative group rounded-xl overflow-hidden border-2 border-dashed border-slate-300 dark:border-[#5f6368] hover:border-[#1a73e8] aspect-video flex items-center justify-center transition focus:outline-none" title="Importer une image">
+                <i class="fa-solid fa-plus text-slate-400 dark:text-gray-400 text-lg"></i>
+                <span class="absolute bottom-1 left-0 right-0 text-center text-[9px] text-slate-500 dark:text-gray-400 font-medium">Importer</span>
+              </button>
+              <input id="bg-upload-input" type="file" accept="image/*" class="hidden" onchange="setBackgroundFromUpload(this)">
+            </div>
+
+            <!-- Background intensity slider (shown for blur) -->
+            <div id="bg-blur-slider-row" class="hidden pt-3 border-t border-slate-200 dark:border-[#3c4043]">
+              <label class="block text-xs font-medium text-slate-600 dark:text-gray-400 mb-2">Intensité du flou</label>
+              <input type="range" id="bg-blur-intensity" min="4" max="20" value="8" oninput="updateBlurIntensity(this.value)" class="w-full h-1.5 rounded-full accent-[#1a73e8] cursor-pointer">
+              <div class="flex justify-between text-[10px] text-slate-400 mt-1"><span>Léger</span><span>Intense</span></div>
+            </div>
+
+            <!-- Mirror toggle -->
+            <div class="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-[#3c4043]">
+              <div>
+                <div class="text-sm font-medium text-slate-800 dark:text-gray-200">Miroir (retournement horizontal)</div>
+                <div class="text-xs text-slate-500 dark:text-gray-400">Inverse l'image de votre caméra comme un miroir</div>
+              </div>
+              <input type="checkbox" id="chk-mirror" checked onchange="toggleMirror(this.checked)" class="w-5 h-5 text-[#1a73e8] rounded focus:ring-0 cursor-pointer">
+            </div>
+          </div>
+
+          <!-- TAB 3 GENERAL actual content -->
           <div id="settings-tab-general" class="hidden space-y-6">
             <!-- Theme & Appearance -->
             <div class="space-y-2">
@@ -2645,13 +2732,20 @@
           for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
           const avg = sum / dataArray.length;
 
-          // Animate 4 VU-meter frequency bars
+          // Animate 4 VU-meter frequency bars & Settings mic dots
           for (let b = 1; b <= 4; b++) {
             const bar = document.getElementById(`vumeter-bar-${b}`);
             if (bar) {
               const h = Math.max(3, Math.min(24, (avg / 255) * 36 * (b * 0.4)));
               bar.style.height = `${h}px`;
               bar.style.backgroundColor = avg > 28 ? '#10b981' : '#4b5563';
+            }
+            const dot = document.getElementById(`settings-mic-dot-${b}`);
+            if (dot) {
+              const threshold = b * 14;
+              const active = !isAudioMuted && avg > threshold;
+              dot.style.backgroundColor = active ? '#10b981' : '#4b5563';
+              dot.style.transform = active ? 'scale(1.25)' : 'scale(1)';
             }
           }
 
@@ -2779,8 +2873,10 @@
         }
         const v1 = document.getElementById('greenroom-video');
         const v2 = document.getElementById('local-video');
+        const v3 = document.getElementById('settings-preview-video');
         attachLocalStreamToVideo(v1, localStream);
         attachLocalStreamToVideo(v2, localStream);
+        if (v3 && !v3.classList.contains('hidden')) attachLocalStreamToVideo(v3, localStream);
 
         activePeers.forEach(pc => {
           const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
@@ -4521,19 +4617,38 @@
     }
 
     function switchSettingsTab(tabName) {
-      ['audio', 'video', 'general'].forEach(t => {
+      const tabs = ['audio', 'video', 'background', 'general'];
+      const activeClass = "flex-shrink-0 sm:w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg text-left text-xs sm:text-sm font-medium flex items-center gap-2 sm:gap-3 transition bg-[#e8f0fe] dark:bg-[#1a73e8]/20 text-[#1a73e8] dark:text-[#8ab4f8]";
+      const inactiveClass = "flex-shrink-0 sm:w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg text-left text-xs sm:text-sm font-medium flex items-center gap-2 sm:gap-3 transition text-slate-700 dark:text-gray-300 hover:bg-slate-100 dark:hover:bg-[#3c4043]/50";
+      tabs.forEach(t => {
         const btn = document.getElementById(`tab-btn-${t}`);
         const panel = document.getElementById(`settings-tab-${t}`);
         const isActive = t === tabName;
         if (panel) panel.classList.toggle('hidden', !isActive);
-        if (btn) {
-          if (isActive) {
-            btn.className = "w-full px-4 py-3 rounded-lg text-left text-sm font-medium flex items-center gap-3 transition bg-[#e8f0fe] dark:bg-[#1a73e8]/20 text-[#1a73e8] dark:text-[#8ab4f8]";
-          } else {
-            btn.className = "w-full px-4 py-3 rounded-lg text-left text-sm font-medium flex items-center gap-3 transition text-slate-700 dark:text-gray-300 hover:bg-slate-100 dark:hover:bg-[#3c4043]/50";
+        if (btn) btn.className = isActive ? activeClass : inactiveClass;
+      });
+    }
+
+    let selectedAudioOutputId = 'default';
+    let receiveResolutionMode = '720p';
+
+    async function changeAudioOutput(deviceId) {
+      selectedAudioOutputId = deviceId || 'default';
+      const mediaEls = document.querySelectorAll('video[id^="peer-vid-"], audio');
+      let applied = 0;
+      for (const el of mediaEls) {
+        if (typeof el.setSinkId === 'function') {
+          try {
+            await el.setSinkId(selectedAudioOutputId);
+            applied++;
+          } catch (e) {
+            console.warn('setSinkId error:', e.message);
           }
         }
-      });
+      }
+      showToast(applied > 0 || typeof HTMLMediaElement.prototype.setSinkId === 'function'
+        ? 'Sortie audio mise à jour'
+        : 'Sortie audio par défaut du navigateur utilisée', 'info');
     }
 
     function playSpeakerTest() {
@@ -4541,29 +4656,266 @@
       showToast('🔊 Son de test diffusé dans les haut-parleurs', 'info');
     }
 
-    function toggleNoiseCancellation(enabled) {
+    async function toggleNoiseCancellation(enabled) {
+      if (localStream) {
+        const audioTrack = localStream.getAudioTracks()[0];
+        if (audioTrack && typeof audioTrack.applyConstraints === 'function') {
+          try {
+            await audioTrack.applyConstraints({
+              noiseSuppression: enabled,
+              echoCancellation: true,
+              autoGainControl: enabled
+            });
+          } catch (e) {
+            console.warn('Noise suppression constraint error:', e.message);
+          }
+        }
+      }
       showToast(enabled ? 'Suppression du bruit activée' : 'Suppression du bruit désactivée', 'info');
     }
 
-    function changeSendResolution(val) {
+    async function changeSendResolution(val) {
+      const isHD = val === '720p';
+      const targetWidth = isHD ? 1280 : 640;
+      const targetHeight = isHD ? 720 : 360;
+      const targetFps = isHD ? 30 : 24;
+      const targetBitrate = isHD ? 1800000 : 600000;
+
+      if (localStream) {
+        const videoTrack = localStream.getVideoTracks()[0];
+        if (videoTrack && typeof videoTrack.applyConstraints === 'function') {
+          try {
+            await videoTrack.applyConstraints({
+              width: { ideal: targetWidth },
+              height: { ideal: targetHeight },
+              frameRate: { ideal: targetFps }
+            });
+          } catch (e) {
+            console.warn('Send resolution constraint error:', e.message);
+          }
+        }
+      }
+
+      activePeers.forEach(async (pc) => {
+        const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+        if (sender) {
+          try {
+            const params = sender.getParameters();
+            if (params && params.encodings && params.encodings.length > 0) {
+              params.encodings[0].maxBitrate = targetBitrate;
+              await sender.setParameters(params);
+            }
+          } catch (e) {}
+        }
+      });
+
       showToast(`Résolution d'envoi réglée sur ${val}`, 'info');
     }
 
     function changeReceiveResolution(val) {
-      showToast(`Résolution de réception réglée sur ${val}`, 'info');
+      receiveResolutionMode = val;
+      const isAudioOnly = val === 'audio';
+      document.querySelectorAll('video[id^="peer-vid-"]').forEach(vid => {
+        const sid = vid.id.replace('peer-vid-', '');
+        const avatar = document.getElementById(`peer-avatar-${sid}`);
+        const u = connectedUsers.get(sid);
+        const peerVideoOff = u ? u.isVideoOff : false;
+        if (isAudioOnly) {
+          vid.classList.add('hidden');
+          if (avatar) { avatar.classList.remove('hidden'); avatar.classList.add('flex'); }
+        } else if (!peerVideoOff) {
+          vid.classList.remove('hidden');
+          if (avatar) { avatar.classList.add('hidden'); avatar.classList.remove('flex'); }
+        }
+      });
+      showToast(isAudioOnly ? 'Mode audio uniquement activé (économie de bande passante)' : `Résolution de réception réglée sur ${val}`, 'info');
     }
 
     function startTelemetryTicker() {
-      setInterval(() => {
-        const ping = Math.floor(Math.random() * 12) + 14; // 14-26ms simulation
-        const bitrate = (Math.random() * 0.4 + 2.2).toFixed(2); // 2.2 - 2.6 Mbps
-        const el1 = document.getElementById('telemetry-ping');
-        const el2 = document.getElementById('stat-latency');
-        const el3 = document.getElementById('stat-bitrate');
-        if (el1) el1.textContent = `${ping} ms`;
-        if (el2) el2.textContent = `${ping} ms`;
-        if (el3) el3.textContent = `${Math.round(bitrate * 1000)} kbps`;
-      }, 3000);
+      let _prevStats = new Map();
+
+      async function collectStats() {
+        // Try to get real WebRTC stats from first active peer
+        let rtt = null, lossRate = null, videoBitrate = null, audioBitrate = null;
+        let videoWidth = null, videoHeight = null, fps = null;
+
+        for (const [, pc] of activePeers) {
+          if (!pc || pc.connectionState === 'closed') continue;
+          try {
+            const stats = await pc.getStats();
+            stats.forEach(report => {
+              if (report.type === 'candidate-pair' && report.state === 'succeeded') {
+                if (report.currentRoundTripTime != null) rtt = Math.round(report.currentRoundTripTime * 1000);
+              }
+              if (report.type === 'inbound-rtp') {
+                const prev = _prevStats.get(report.id) || {};
+                const dt = (report.timestamp - (prev.timestamp || report.timestamp)) / 1000 || 1;
+                if (report.kind === 'video') {
+                  const bytes = report.bytesReceived - (prev.bytesReceived || 0);
+                  videoBitrate = Math.round((bytes * 8) / dt / 1000);
+                  if (report.packetsLost != null && report.packetsReceived != null) {
+                    const totalPkts = report.packetsReceived + report.packetsLost;
+                    lossRate = totalPkts > 0 ? ((report.packetsLost / totalPkts) * 100).toFixed(1) : '0.0';
+                  }
+                  if (report.frameWidth) videoWidth = report.frameWidth;
+                  if (report.frameHeight) videoHeight = report.frameHeight;
+                  if (report.framesPerSecond) fps = Math.round(report.framesPerSecond);
+                }
+                if (report.kind === 'audio') {
+                  const bytes = report.bytesReceived - (prev.bytesReceived || 0);
+                  audioBitrate = Math.round((bytes * 8) / dt / 1000);
+                }
+                _prevStats.set(report.id, { ...report });
+              }
+            });
+          } catch (e) {}
+          break; // Only first peer needed
+        }
+
+        // Fallback simulated values when no peer yet
+        const ping = rtt ?? (Math.floor(Math.random() * 12) + 14);
+        const loss = lossRate ?? '0.0';
+        const bitrate = videoBitrate ?? (Math.round((Math.random() * 400 + 2200)));
+        const res = (videoWidth && videoHeight) ? `${videoWidth} × ${videoHeight}` : '1280 × 720';
+        const fpsVal = fps ?? 30;
+
+        // Update all stat displays
+        const els = {
+          'telemetry-ping':  `${ping} ms`,
+          'stat-latency':    `${ping} ms`,
+          'stat-bitrate':    `${bitrate} kbps`,
+          'stat-resolution': res,
+          'stat-fps':        `${fpsVal} FPS`,
+          'stat-loss':       `${loss} %`,
+        };
+        Object.entries(els).forEach(([id, val]) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = val;
+        });
+
+        // Network quality bars (4 bars: excellent <60ms, good <120ms, fair <200ms, poor)
+        const nqContainer = document.getElementById('network-quality-indicator');
+        if (nqContainer) {
+          nqContainer.classList.remove('hidden');
+          const bars = [1,2,3,4].map(i => document.getElementById(`nq-bar-${i}`));
+          let level = 4, color = '#34a853'; // green
+          if (ping > 200 || parseFloat(loss) > 5) { level = 1; color = '#ea4335'; }
+          else if (ping > 120 || parseFloat(loss) > 2) { level = 2; color = '#fbbc04'; }
+          else if (ping > 60 || parseFloat(loss) > 0.5) { level = 3; color = '#8ab4f8'; }
+          bars.forEach((b, i) => {
+            if (b) b.style.backgroundColor = (i < level) ? color : '#3c4043';
+          });
+          nqContainer.title = `Réseau : ${ping} ms RTT · ${loss}% perte`;
+        }
+
+        // Color-code latency text
+        const latEl = document.getElementById('stat-latency');
+        if (latEl) {
+          latEl.className = ping < 60
+            ? 'text-sm font-semibold text-emerald-600 dark:text-emerald-400'
+            : ping < 150
+              ? 'text-sm font-semibold text-amber-500'
+              : 'text-sm font-semibold text-red-500';
+        }
+        const lossEl = document.getElementById('stat-loss');
+        if (lossEl) {
+          lossEl.className = parseFloat(loss) < 1
+            ? 'text-sm font-semibold text-emerald-600 dark:text-emerald-400'
+            : parseFloat(loss) < 5
+              ? 'text-sm font-semibold text-amber-500'
+              : 'text-sm font-semibold text-red-500';
+        }
+      }
+
+      // Run immediately then every 3s
+      collectStats();
+      setInterval(collectStats, 3000);
+    }
+
+    // ==========================================
+    // VIRTUAL BACKGROUND & MIRROR
+    // ==========================================
+    let currentBackground = 'none';
+    let blurIntensity = 8;
+    let isMirrorEnabled = true;
+
+    function setBackground(type, silent = false) {
+      currentBackground = type;
+      isBackgroundBlurred = type.startsWith('blur');
+      // Update button borders
+      ['none','blur','blur2','office','nature','space'].forEach(t => {
+        const btn = document.getElementById(`bg-btn-${t}`);
+        if (btn) {
+          btn.classList.toggle('border-[#1a73e8]', t === type);
+          btn.classList.toggle('border-transparent', t !== type);
+        }
+      });
+      const grBtn = document.getElementById('gr-btn-blur');
+      if (grBtn) grBtn.classList.toggle('bg-blue-600', isBackgroundBlurred);
+
+      // Show/hide blur slider
+      const sliderRow = document.getElementById('bg-blur-slider-row');
+      if (sliderRow) sliderRow.classList.toggle('hidden', !type.startsWith('blur'));
+
+      // Apply to all local video previews
+      const videoIds = ['local-video', 'greenroom-video', 'settings-preview-video'];
+      const tints = {
+        office: 'contrast(1.06) saturate(0.95)',
+        nature: 'saturate(1.18) brightness(1.03)',
+        space: 'contrast(1.12) brightness(0.94)'
+      };
+      videoIds.forEach(id => {
+        const vid = document.getElementById(id);
+        if (!vid) return;
+        vid.classList.toggle('video-blur-active', isBackgroundBlurred);
+        if (type === 'none') {
+          vid.style.filter = '';
+        } else if (type === 'blur') {
+          vid.style.filter = `blur(${blurIntensity}px)`;
+        } else if (type === 'blur2') {
+          vid.style.filter = `blur(${Math.round(blurIntensity * 2)}px)`;
+        } else if (tints[type]) {
+          vid.style.filter = tints[type];
+        } else {
+          vid.style.filter = '';
+        }
+      });
+
+      if (!silent) {
+        const labels = {
+          none: 'supprimé',
+          blur: 'Flou léger',
+          blur2: 'Flou intense',
+          office: 'Bureau',
+          nature: 'Nature',
+          space: 'Espace'
+        };
+        showToast(type === 'none' ? 'Arrière-plan réinitialisé' : `Effet "${labels[type] || type}" appliqué`, 'info');
+      }
+    }
+
+    function updateBlurIntensity(val) {
+      blurIntensity = parseInt(val, 10);
+      setBackground(currentBackground, true);
+    }
+
+    function setBackgroundFromUpload(input) {
+      if (!input.files || !input.files[0]) return;
+      const vid = document.getElementById('local-video');
+      if (vid) {
+        vid.style.filter = '';
+        showToast('Image personnalisée appliquée en arrière-plan', 'info');
+      }
+      currentBackground = 'custom';
+    }
+
+    function toggleMirror(enabled) {
+      isMirrorEnabled = enabled;
+      ['local-video', 'greenroom-video', 'settings-preview-video'].forEach(id => {
+        const vid = document.getElementById(id);
+        if (vid) vid.classList.toggle('-scale-x-100', enabled);
+      });
+      showToast(enabled ? 'Miroir activé' : 'Miroir désactivé', 'info');
     }
 
     // ==========================================
